@@ -1,0 +1,340 @@
+openapi: 3.0.3
+info:
+  title: Study Helpers API
+  description: REST API for the Study Helpers App (Laravel + Sanctum)
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Local development
+tags:
+  - name: Auth
+  - name: Todos
+  - name: Pomodoro
+  - name: Flashcards
+  - name: Mind Maps
+  - name: Progress
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum
+  schemas:
+    ApiSuccess:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+        data:
+          type: object
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+    Todo:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        description:
+          type: string
+          nullable: true
+        is_completed:
+          type: boolean
+        due_at:
+          type: string
+          format: date-time
+          nullable: true
+        priority:
+          type: string
+          enum: [low, medium, high]
+    MindMapGraph:
+      type: object
+      properties:
+        nodes:
+          type: array
+          items:
+            type: object
+        edges:
+          type: array
+          items:
+            type: object
+security:
+  - bearerAuth: []
+paths:
+  /auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password, password_confirmation]
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                password_confirmation:
+                  type: string
+      responses:
+        '201':
+          description: Registered
+  /auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Login and receive API token
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                password:
+                  type: string
+      responses:
+        '200':
+          description: Authenticated
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Revoke current token
+      responses:
+        '200':
+          description: Logged out
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get authenticated user
+      responses:
+        '200':
+          description: User profile
+  /todos:
+    get:
+      tags: [Todos]
+      summary: List todos
+      parameters:
+        - name: completed
+          in: query
+          schema:
+            type: boolean
+        - name: overdue
+          in: query
+          schema:
+            type: boolean
+        - name: priority
+          in: query
+          schema:
+            type: string
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated todos
+    post:
+      tags: [Todos]
+      summary: Create todo
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Todo'
+      responses:
+        '201':
+          description: Created
+  /todos/{id}:
+    get:
+      tags: [Todos]
+      summary: Get todo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Todo details
+    put:
+      tags: [Todos]
+      summary: Update todo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Todo'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Todos]
+      summary: Delete todo
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Deleted
+  /todos/{id}/toggle:
+    patch:
+      tags: [Todos]
+      summary: Toggle todo completion
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Toggled
+  /pomodoro/settings:
+    get:
+      tags: [Pomodoro]
+      summary: Get pomodoro settings
+      responses:
+        '200':
+          description: Settings
+    put:
+      tags: [Pomodoro]
+      summary: Update pomodoro settings
+      responses:
+        '200':
+          description: Updated
+  /pomodoro/sessions:
+    get:
+      tags: [Pomodoro]
+      summary: List pomodoro sessions
+      responses:
+        '200':
+          description: Sessions
+    post:
+      tags: [Pomodoro]
+      summary: Start pomodoro session
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [session_type]
+              properties:
+                session_type:
+                  type: string
+                  enum: [focus, short_break, long_break]
+                todo_id:
+                  type: integer
+      responses:
+        '201':
+          description: Started
+  /pomodoro/sessions/{id}/complete:
+    post:
+      tags: [Pomodoro]
+      summary: Complete pomodoro session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Completed
+  /flashcard-decks:
+    get:
+      tags: [Flashcards]
+      summary: List decks
+      responses:
+        '200':
+          description: Decks
+    post:
+      tags: [Flashcards]
+      summary: Create deck
+      responses:
+        '201':
+          description: Created
+  /flashcard-decks/{id}/study/start:
+    post:
+      tags: [Flashcards]
+      summary: Start study session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: Session started
+  /mind-maps:
+    get:
+      tags: [Mind Maps]
+      summary: List mind maps
+      responses:
+        '200':
+          description: Mind maps
+    post:
+      tags: [Mind Maps]
+      summary: Create mind map
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                graph_data:
+                  $ref: '#/components/schemas/MindMapGraph'
+      responses:
+        '201':
+          description: Created
+  /progress/summary:
+    get:
+      tags: [Progress]
+      summary: Progress summary
+      parameters:
+        - name: days
+          in: query
+          schema:
+            type: integer
+            default: 7
+      responses:
+        '200':
+          description: Summary with streak and totals
